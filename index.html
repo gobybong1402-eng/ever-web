@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Quản Trị Học Tập Everest CMS v32.4</title>
+  <style>
+    :root {
+      --color-red-everest: #C31F2F; 
+      --color-green-english: #235A3F; 
+      --color-light-bg: #F4F7F6;
+      --color-white: #FFFFFF;
+      --color-shadow: rgba(35, 90, 63, 0.1);
+      --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      --sidebar-width: 280px;
+    }
+
+    * { box-sizing: border-box; font-family: var(--font-family); scroll-behavior: smooth; }
+    body { margin: 0; background-color: var(--color-light-bg); color: #1f2937; display: flex; min-height: 100vh; transition: all 0.3s ease; }
+
+    /* SIDEBAR NAVIGATION */
+    .sidebar { 
+      width: var(--sidebar-width); background-color: var(--color-green-english); color: var(--color-white); 
+      padding: 25px 15px; display: flex; flex-direction: column; gap: 8px; position: fixed; 
+      top: 0; bottom: 0; left: 0; z-index: 100; box-shadow: 4px 0 15px rgba(0,0,0,0.1); transition: all 0.3s ease; overflow-x: hidden;
+    }
+    body.sidebar-collapsed { --sidebar-width: 70px; }
+    body.sidebar-collapsed .sidebar { padding: 25px 8px; }
+    body.sidebar-collapsed .sidebar-brand h3,
+    body.sidebar-collapsed .sidebar-menu-btn span,
+    body.sidebar-collapsed .sidebar-logout span { display: none; }
+    body.sidebar-collapsed .sidebar-brand img { width: 40px; height: 40px; }
+    body.sidebar-collapsed .sidebar-menu-btn { justify-content: center; padding: 14px 0; }
+
+    .sidebar-brand { text-align: center; margin-bottom: 25px; border-bottom: 2px dashed rgba(255,255,255,0.2); padding-bottom: 15px; }
+    .sidebar-brand img { width: 70px; height: 70px; object-fit: contain; border-radius: 50%; background: white; padding: 4px; }
+    .sidebar-brand h3 { margin: 10px 0 0 0; font-size: 19px; font-weight: 800; color: #fef08a; white-space: nowrap; }
+    
+    .toggle-sidebar-btn { background: var(--color-green-english); color: white; border: none; padding: 10px 15px; font-size: 20px; cursor: pointer; border-radius: 8px; margin-bottom: 15px; width: fit-content; }
+    .toggle-sidebar-btn:hover { background: var(--color-red-everest); }
+
+    .sidebar-menu-btn { display: flex; align-items: center; gap: 12px; background: none; border: none; color: #ecfdf5; padding: 14px 18px; border-radius: 12px; cursor: pointer; text-align: left; font-weight: 600; font-size: 15px; width: 100%; transition: all 0.2s ease; white-space: nowrap;}
+    .sidebar-menu-btn:hover, .sidebar-menu-btn.active { background-color: var(--color-red-everest); color: var(--color-white); }
+    .sidebar-logout { margin-top: auto; background-color: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .sidebar-logout:hover { background-color: #dc2626; color: white; }
+
+    .main-wrapper { margin-left: var(--sidebar-width); flex: 1; padding: 30px; display: flex; flex-direction: column; min-width: 0; transition: all 0.3s ease; }
+
+    @media (max-width: 1024px) {
+      body { flex-direction: column; }
+      .sidebar { position: relative; width: 100%; height: auto; padding: 15px; }
+      .sidebar-brand { display: flex; align-items: center; gap: 15px; margin-bottom: 10px; padding-bottom: 0; border-bottom: none; }
+      .sidebar-menu-container { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; }
+      .sidebar-menu-btn { width: auto; padding: 8px 12px; font-size: 13px; }
+      .main-wrapper { margin-left: 0 !important; padding: 15px; }
+    }
+
+    header { background-color: var(--white); padding: 20px; text-align: center; border-radius: 16px; border-bottom: 4px solid var(--color-red-everest); box-shadow: 0 4px 15px var(--color-shadow); margin-bottom: 25px; }
+    header h1 { margin: 0; color: var(--color-red-everest); font-weight: 800; }
+
+    .card { background-color: var(--color-white); border-radius: 20px; padding: 25px; box-shadow: 0 8px 20px var(--color-shadow); margin-bottom: 25px; border: 1px solid #e9f0ec; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+    
+    .assignment-split-layout { display: grid; grid-template-columns: 4fr 6fr; gap: 20px; margin-top: 15px; }
+    @media (max-width: 950px) { .assignment-split-layout { grid-template-columns: 1fr; } }
+    
+    .learning-layout-focused { display: grid; grid-template-columns: 4fr 6fr; gap: 20px; margin-top: 15px; }
+    @media (max-width: 950px) { .learning-layout-focused { grid-template-columns: 1fr; } }
+
+    input, select, textarea { width: 100%; max-width: 100%; padding: 10px 14px; margin: 6px 0; border-radius: 10px; border: 2px solid #e2e8f0; font-size: 14px; background-color: #f8fafc; transition: all 0.2s; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--color-green-english); background-color: #fff; box-shadow: 0 0 0 3px rgba(35, 90, 63, 0.15); }
+    
+    .editor-toolbar { background: #000000; padding: 6px; border-radius: 12px 12px 0 0; border: 2px solid #000000; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .editor-btn { padding: 5px 10px; background: #ffffff; color: #000000; border: 1px solid #ffffff; font-size: 12px; font-weight: bold; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; width: auto; transition: all 0.2s; }
+    .editor-btn:hover { background: #e2e8f0; color: #000000; }
+    .editor-input-area { min-height: 220px; background: white; border: 2px solid #000000; border-radius: 0 0 12px 12px; padding: 12px; overflow-y: auto; outline: none; }
+    
+    .embedded-resource-block { background: #ffffff; border: 2px solid #000000; border-radius: 12px; padding: 15px; margin: 15px 0; box-shadow: 4px 4px 0px #000000; }
+    .embedded-resource-title { font-size: 15px; font-weight: 800; color: #000000; margin: 0 0 4px 0; border-bottom: 2px solid #000; padding-bottom: 4px; text-transform: uppercase; }
+    .embedded-resource-note { font-size: 13px; font-style: italic; color: #4b5563; margin: 0 0 12px 0; background: #f3f4f6; padding: 6px 10px; border-radius: 6px; border-left: 3px solid #000; }
+
+    .editor-input-area img, .news-content img { max-width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; margin: 8px 0; display: block; }
+    .embed-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; background: #000; border-radius: 8px; margin: 8px 0; }
+    .embed-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+    .embed-container video, .editor-input-area video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 8px; background: #000; }
+
+    .link-builder-box { background: #f8fafc; border: 2px dashed #cbd5e1; padding: 12px; border-radius: 10px; margin-top: 10px; }
+
+    button { width: fit-content; display: inline-flex; align-items: center; justify-content: center; padding: 10px 20px; margin: 6px 0; border-radius: 10px; border: none; cursor: pointer; font-weight: 700; font-size: 14px; transition: all 0.2s ease; background-color: var(--color-red-everest); color: var(--color-white); gap: 6px; }
+    button:hover { background-color: #A01926; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(195, 31, 47, 0.2); }
+    .secondary { background-color: var(--color-green-english); }
+    .secondary:hover { background-color: #1A4430; box-shadow: 0 4px 12px rgba(35, 90, 63, 0.2); }
+    .warning { background-color: #f59e0b; color: white; }
+    .danger { background-color: #ef4444; color: white; }
+
+    .unit-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 10px; background: #f0fdf4; border: 2px dashed #bbf7d0; border-radius: 14px; width: fit-content; }
+    .unit-btn { padding: 6px 12px; border-radius: 10px; border: 2px solid #e5e7eb; background-color: var(--white); color: var(--color-green-english); font-weight: 700; cursor: pointer; width: fit-content; margin: 0; font-size: 13px; }
+    .unit-btn.active { background-color: var(--color-red-everest); color: var(--color-white); border-color: var(--color-red-everest); }
+
+    .status-tab-bar { display: flex; gap: 6px; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .status-tab-btn { padding: 6px 12px; border: none; background: #e2e8f0; color: #475569; font-weight: bold; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .status-tab-btn.active { background-color: var(--color-green-english); color: white; }
+
+    .cute-student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 12px 0; }
+    .cute-student-card { background: linear-gradient(135deg, #ffffff, #f0fdf4); border: 2px dashed #bbf7d0; border-radius: 16px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.2s ease; width: auto; }
+    .cute-student-card:hover, .cute-student-card.selected { transform: translateY(-4px); border-color: var(--color-red-everest); background: #fff1f2; }
+    .cute-avatar { font-size: 28px; display: block; }
+    .cute-name { font-size: 14px; font-weight: 700; }
+
+    .audit-log-container { max-height: 95px; overflow-y: auto; background: #1e293b; color: #38bdf8; padding: 10px; border-radius: 10px; font-family: monospace; font-size: 12px; line-height: 1.5; border: 2px solid #334155; }
+    .log-item { margin-bottom: 4px; border-bottom: 1px solid #334155; padding-bottom: 4px; white-space: nowrap; }
+    .log-time { color: #f43f5e; }
+
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 15px; background: white; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; font-size: 13px; }
+    th { background-color: #f8fafc; color: var(--color-green-english); font-weight: 700; }
+
+    .login-container { min-height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #235A3F 0%, #173B29 100%); position: fixed; top: 0; left: 0; z-index: 9999; }
+    .login-card { background: var(--color-white); border-radius: 24px; padding: 40px; width: 100%; max-width: 440px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); text-align: center; border: 4px solid var(--color-red-everest); }
+    .login-card img { width: 100px; height: 100px; object-fit: contain; border-radius: 50%; background: white; padding: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 15px; }
+    .login-card h2 { color: var(--color-green-english); margin: 10px 0 5px 0; font-weight: 800; font-size: 24px; }
+    .login-card p { color: #64748b; font-size: 14px; margin-bottom: 25px; }
+    .login-card input { margin-bottom: 15px; padding: 12px 16px; font-size: 15px; }
+    .login-card button { width: 100%; padding: 12px; font-size: 16px; margin-top: 10px; }
+
+    .teacher-lesson-badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; }
+    .teacher-lesson-card { background: #f8fafc; border: 2px solid #cbd5e1; padding: 12px; border-radius: 12px; position: relative; transition: all 0.2s; }
+    .teacher-lesson-card:hover { border-color: var(--color-red-everest); background: #fff; box-shadow: 0 4px 10px var(--color-shadow); }
+  </style>
+</head>
+<body>
+
+  <div id="loginScreen" class="login-container">
+    <div class="login-card">
+      <img src="logo.jpg" alt="Logo">
+      <h2>EVEREST ACADEMY</h2>
+      <p>Hệ thống học trực tuyến thông minh</p>
+      <input id="loginUsername" placeholder="Tên tài khoản của con hoặc thầy cô" />
+      <input id="loginPassword" type="password" placeholder="Mật mã bảo mật" />
+      <button onclick="login()">Đăng Nhập Hệ Thống 🚀</button>
+      <p id="loginMessage" style="color: #ef4444; font-weight: bold; font-size: 14px; margin-top: 15px;"></p>
+    </div>
+  </div>
+
+  <aside id="appSidebar" class="sidebar hidden">
+    <div class="sidebar-brand">
+      <img src="logo.jpg" alt="Everest Logo" />
+      <h3>EVEREST ACADEMY</h3>
+    </div>
+    <div id="sidebarMenuContainer" class="sidebar-menu-container"></div>
+    <button class="sidebar-menu-btn sidebar-logout" onclick="logout()">
+      <span>🔓 Đăng xuất hệ thống</span>
+    </button>
+  </aside>
+
+  <div class="main-wrapper">
+    <button id="toggleSidebarBtn" class="toggle-sidebar-btn hidden" onclick="toggleSidebar()">☰ Menu Hệ Thống</button>
+
+    <header id="mainHeader" class="hidden">
+      <h1>EVEREST ENGLISH CENTER</h1>
+      <p style="margin:5px 0 0; color: var(--color-green-english); font-weight: bold; font-style: italic;">✨ Cùng con tự tin làm chủ Anh ngữ mỗi ngày ✨</p>
+    </header>
+
+    <div id="appContent" class="hidden">
+
+      <section id="sectionSuperAdmin" class="hidden">
+        <div class="card" style="border: 2px solid #1e293b; padding:15px;">
+          <h3 style="color: #1e293b; margin-top:0; font-size: 14px;">📜 HỆ THỐNG GIÁM SÁT THỜI GIAN THỰC</h3>
+          <div id="auditLogContainer" class="audit-log-container"></div>
+        </div>
+
+        <div class="card" style="border: 2px solid var(--color-red-everest);">
+          <h3 style="color: var(--color-red-everest); margin-top:0;">🗂️ QUẢN LÝ DANH MỤC LỚP HỌC</h3>
+          <div class="grid">
+            <div style="background: #fff5f5; padding: 15px; border-radius:12px; border:1px solid #fecdd3;">
+              <h4>➕ Khởi tạo lớp học mới:</h4>
+              <input id="saNewClassName" placeholder="Tên hiển thị (Ví dụ: Lớp 7A Cam)" />
+              <input id="saNewClassUser" placeholder="Tên tài khoản (Ví dụ: cam7a)" />
+              <input id="saNewClassPass" value="123" placeholder="Mật khẩu tài khoản" />
+              <button onclick="saCreateClass()">Kích Hoạt Lớp Học 🎉</button>
+            </div>
+            <div>
+              <h4>📋 Danh sách các lớp hiện hữu:</h4>
+              <div id="saClassListAdmin" style="max-height: 220px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🏗️ THIẾT KẾ & SỬA TÊN CẤU TRÚC HỌC PHẦN (UNIT)</h3>
+          <label>Vui lòng lựa chọn lớp học cần cấu hình cấu trúc:</label>
+          <select id="curriculumClassSelect" onchange="renderCurriculumEditor()"></select>
+          <div style="background: #f1f5f9; padding: 15px; border-radius: 12px; margin-top: 10px;">
+            <h4>Thêm chương học mới (Unit / Review):</h4>
+            <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap:10px; align-items: center;">
+              <input id="editorNewUnitTitle" placeholder="Ví dụ: Unit 16" style="margin:0;" />
+              <select id="editorNewUnitType" style="margin:0;">
+                <option value="unit">Hệ Học Unit</option>
+                <option value="review">Hệ Ôn Tập Review</option>
+              </select>
+              <button class="secondary" style="margin:0;" onclick="addNewUnitStructure()">Tích Hợp Chương</button>
+            </div>
+          </div>
+          <div id="curriculumCurrentList" style="margin-top:15px; display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>👥 QUẢN LÝ THÀNH VIÊN LỚP HỌC & ĐIỀU CHỈNH TAG HỌC SINH</h3>
+          <label>Lựa chọn lớp học:</label>
+          <select id="superAdminClassStudentSelect" onchange="renderSuperAdminStudentList()"></select>
+          <div style="background: #f0fdf4; padding: 15px; border-radius: 12px; margin: 15px 0; border:1px solid #bbf7d0;">
+            <h4>➕ Đăng ký nhanh học sinh mới:</h4>
+            <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 10px;">
+              <input id="saStudentNameInput" placeholder="Nhập họ và tên đầy đủ của con..." style="margin:0;"/>
+              <button class="secondary" style="margin:0;" onclick="saAddStudent()">Thêm Vào Danh Sách</button>
+            </div>
+          </div>
+          <div id="superAdminStudentTableContainer" style="overflow-x:auto;"></div>
+        </div>
+      </section>
+
+      <section id="sectionTeacher" class="hidden">
+        <div id="teacherEditorCard" class="card" style="border-top: 5px solid var(--color-red-everest);">
+          <h3 id="editorFormMainTitle">📝 BIÊN SOẠN BÀI GIẢNG & THIẾT KẾ HỌC LIỆU ĐA PHƯƠNG TIỆN</h3>
+          
+          <div class="grid" style="align-items: center; margin-bottom: 10px;">
+            <div>
+              <label><b>1. Chọn lớp học nhận bài:</b></label><br>
+              <select id="teacherClassSelect" onchange="onTeacherClassChange()"></select>
+            </div>
+            <div>
+              <label><b>2. Chọn Học phần tương ứng:</b></label><br>
+              <select id="teacherUnitSelect" onchange="onTeacherUnitChange()"></select>
+            </div>
+            <div>
+              <label><b>3. Tên bài tập (Đang chọn):</b></label><br>
+              <input id="teacherLessonTitleEdit" placeholder="Nhập tên bài học (Ví dụ: Lesson 1)..." />
+              <input id="teacherIsEditMode" type="hidden" value="false" />
+              <input id="teacherEditTargetIndex" type="hidden" value="-1" />
+            </div>
+          </div>
+          
+          <div class="grid" style="margin-top: 10px;">
+            <div>
+              <label><b>⏰ Thời hạn nộp bài (Deadline):</b></label>
+              <input id="teacherLessonDeadline" placeholder="Ví dụ: Trước 21h tối Thứ 4" />
+            </div>
+            <div>
+              <label><b>💰 Phần thưởng tối đa đạt chuẩn:</b></label>
+              <input type="number" id="teacherLessonMaxCoins" value="2" step="0.5" />
+            </div>
+          </div>
+
+          <div class="assignment-split-layout">
+            <div style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #cbd5e1;">
+              <label style="font-weight: bold; color: var(--color-green-english); display:block; margin-bottom:6px;">📋 Nội dung bài học (Bên trái):</label>
+              <div class="editor-toolbar">
+                <button class="editor-btn" onclick="execEditorCommand('bold')"><b>B</b></button>
+                <button class="editor-btn" onclick="execEditorCommand('italic')"><i>I</i></button>
+                <button class="editor-btn" onclick="execEditorCommand('underline')"><u>U</u></button>
+              </div>
+              <div id="teacherLessonRichText" class="editor-input-area" contenteditable="true">Nhập tóm tắt lý thuyết bằng văn bản tại đây...</div>
+            </div>
+
+            <div style="background: #fffbeb; padding: 12px; border-radius: 12px; border: 2px dashed #fef08a;">
+              <label style="font-weight: bold; color: var(--color-red-everest); display:block; margin-bottom:6px;">🔬 Tài liệu khảo sát & Học liệu nhúng (Bên phải):</label>
+              <div class="editor-toolbar">
+                <button class="editor-btn" onclick="execEditorCommand('bold')"><b>B</b></button>
+                <button class="editor-btn" onclick="execEditorCommand('italic')"><i>I</i></button>
+                <button class="editor-btn" onclick="execEditorCommand('underline')"><u>U</u></button>
+                <label class="editor-btn">📷 Đính kèm ảnh đề bài <input type="file" accept="image/*" style="display:none;" onchange="uploadImageToEditor(this, 'teacherSurveyRichText')" /></label>
+              </div>
+              <div id="teacherSurveyRichText" class="editor-input-area" contenteditable="true">Soạn thảo đề khảo sát...</div>
+              
+              <div class="link-builder-box" style="border-color:#fef08a; background:#fffdf5;">
+                <span style="font-size:12px; font-weight:bold; color:black; display:block; margin-bottom:5px;">➕ THÊM KHUNG HỌC LIỆU / LINK NHÚNG (BÊN PHẢI)</span>
+                <input id="rightEmbedTitle" placeholder="1. Đặt tên phần học liệu (Ví dụ: Game Từ Vựng Wordwall)" />
+                <input id="rightEmbedNote" placeholder="2. Ghi chú dặn dò (Ví dụ: Con bấm vào để luyện tập lấy xu thưởng nhé)" />
+                <input id="rightEmbedUrl" placeholder="3. Dán link Wordwall, Youtube, hoặc Google Docs vào đây..." />
+                
+                <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <label class="editor-btn" style="margin:0;">🎬 Hoặc Tải Video từ máy <input type="file" accept="video/*" style="display:none;" onchange="handleFileVideoEmbed(this, 'rightVideoBase64')" /></label>
+                  <span id="rightVideoBase64Status" style="font-size:11px; color:gray; flex:1;">Chưa chọn video máy</span>
+                  <input type="hidden" id="rightVideoBase64" />
+                  <button class="editor-btn" style="margin:0; background:#000; color:#fff; width:auto;" onclick="generateAdvancedEmbedBlock('teacherSurveyRichText', 'rightEmbedTitle', 'rightEmbedNote', 'rightEmbedUrl', 'rightVideoBase64', 'rightVideoBase64Status')">🧩 Tiến Hành Dán Nhúng</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:15px; display:flex; gap:10px;">
+            <button id="btnTeacherSubmitLesson" class="secondary" onclick="teacherAssignLesson()">🚀 Lưu & Phát Hành Bài Mới</button>
+            <button id="btnTeacherCancelEdit" class="danger hidden" onclick="teacherResetForm()">Hủy Chế Độ Sửa</button>
+          </div>
+        </div>
+
+        <div class="card" style="border: 2px solid #cbd5e1;">
+          <h3 style="color: var(--color-green-english); margin-top:0;">🗂️ BÀI TẬP HIỆN CÓ TRONG HỌC PHẦN</h3>
+          <p style="font-size:13px; color:#64748b; margin:0 0 10px 0;">Thầy cô chọn Lớp và Học phần ở bảng trên để quản lý sửa đổi bài giảng.</p>
+          <div id="teacherCurrentLessonsGrid" class="teacher-lesson-badge-grid"></div>
+        </div>
+
+        <div class="card" style="border: 3px solid var(--color-green-english);">
+          <h3>📊 PHÊ DUYỆT BÀI LÀM & ĐÁNH GIÁ NĂNG LỰC HỌC VIÊN</h3>
+          <label><b>Lựa chọn lớp học kiểm tra dữ liệu nộp bài:</b></label>
+          <select id="analyticsClassSelect" onchange="renderAnalyticsAndTables()"></select>
+          <div id="deployedLessonsManagerBox" style="margin-top:15px; overflow-x:auto;"></div>
+        </div>
+      </section>
+
+      <section id="sectionStudent" class="hidden">
+        <div id="studentStep1Box" class="card">
+          <h3 style="color: var(--color-green-english); text-align:center;">📘 CHÀO MỪNG CON ĐẾN VỚI LỚP HỌC TIẾNG ANH EVEREST</h3>
+          <div id="studentUnitButtons" class="unit-strip" style="justify-content:center;"></div>
+        </div>
+
+        <div id="studentStep2Box" class="card hidden">
+          <button class="unit-btn" style="background-color: var(--color-red-everest); color:white;" onclick="backToStep1()">↩ Quay lại chọn Học Phần khác</button>
+          <h3 id="selectedUnitLabelDisplay" style="margin-top:15px; color: var(--color-red-everest);">📂 Học phần hiện tại: ...</h3>
+          
+          <div style="background: #fffcf2; border: 2px dashed #fef08a; padding: 20px; border-radius: 20px; margin-top:15px;">
+            <p style="color:#b45309; font-weight: bold; margin: 0 0 10px 0;">👋 Con hãy tìm và click chuột vào đúng Khung Tên Đáng Yêu của mình nhé:</p>
+            <input type="text" id="studentSearchInput" placeholder="🔍 Gõ tên của con để tìm..." oninput="filterStudentCards()" style="border-color:#fef08a;" />
+            <div id="cuteStudentNameGrid" class="cute-student-grid"></div>
+            
+            <div id="animalVerifyWrapper" class="hidden" style="background:#fff1f2; border: 2px dashed #fca5a5; padding: 15px; border-radius: 16px; text-align:center; margin-top:15px;">
+              <h4 style="color:#dc2626; margin-top:0;">🔒 Thử thách bộ gõ bảo mật:</h4>
+              <div id="animalVerifyGrid" style="display:flex; gap:15px; justify-content:center; flex-wrap:wrap;"></div>
+            </div>
+          </div>
+
+          <div id="studentPersonalNotiCenter" class="hidden" style="margin-top:20px; background:#f8fafc; padding:20px; border-radius:16px; border:2px solid #e2e8f0;">
+            <h4 style="margin:0; color:var(--color-green-english);">🔔 Bảng thông tin học tập của riêng con:</h4>
+            <div style="display:flex; gap:15px; margin-top:10px;" id="notiCenterBoxContainer"></div>
+          </div>
+
+          <div id="studentLessonsAreaWrapper" class="hidden" style="margin-top:20px;">
+            <div class="status-tab-bar">
+              <button class="status-tab-btn active" id="tabBtnUndone" onclick="switchStudentTab('undone')">🔴 Bài chưa làm</button>
+              <button class="status-tab-btn" id="tabBtnDone" onclick="switchStudentTab('done')">✅ Bài đã làm</button>
+              <button class="status-tab-btn" id="tabBtnNew" onclick="switchStudentTab('new')">🆕 Bài mới</button>
+              <button class="status-tab-btn" id="tabBtnOpen" onclick="switchStudentTab('open')">🔓 Bài đã mở</button>
+            </div>
+            <div id="studentLessonsListWithLock"></div>
+          </div>
+        </div>
+
+        <div id="studentMainContentPanel" class="hidden">
+          <button class="unit-btn" style="background-color: var(--color-red-everest); color:white;" onclick="backToStep2()">↩ Quay lại danh sách bài học</button>
+          
+          <div class="card" style="background: #f0fdf4; border: 2px solid #bbf7d0; margin-top:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>🧑‍🎓 Học sinh đang học: <span id="panelStudentName" style="background:#22c55e; color:white; padding:4px 10px; border-radius:8px; font-weight:bold;">Tên</span></div>
+              <div style="font-weight:bold; color:#d97706; font-size:16px;">💰 Quỹ xu con đang tích lũy: <span id="panelStudentCoins">0</span> xu</div>
+            </div>
+            <div id="panelDeadlineBox" style="color:#ef4444; font-weight:bold; margin-top:10px; font-size:13px;">Hạn nộp bài: ...</div>
+            
+            <div style="margin-top:15px; background:white; padding:12px; border-radius:12px; border:1px solid #cbd5e1;">
+              <b>💬 Thầy Cô nhắn nhủ dặn dò con:</b>
+              <div id="panelStudentComment" style="font-style:italic; margin-top:5px; color:#475569;">Con chưa nộp bài này.</div>
+            </div>
+
+            <div style="margin-top:15px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <b>Trạng thái báo cáo bài làm:</b>
+              <div id="panelStatusBadge"></div>
+              <button id="btnMarkComplete" style="width:auto; margin:0; background:#16a34a;" onclick="studentToggleStatus('pending')">🚀 Con Đã Học Xong - Báo Cáo Thầy Cô Ngay</button>
+              <button id="btnMarkIncomplete" class="danger" style="width:auto; margin:0;" onclick="studentToggleStatus('undone')">⭕ Hủy báo cáo bài làm</button>
+            </div>
+          </div>
+
+          <div class="learning-layout-focused">
+            <div class="card" style="background:#fffcf2; border-color:#fef08a;">
+              <h3 style="color:#b45309; margin-top:0; font-size:16px;">📋 NỘI DUNG BÀI HỌC</h3>
+              <div id="studentLessonText" style="line-height:1.7; font-size:15px; margin-top:10px;"></div>
+            </div>
+
+            <div class="card" style="background:#f0fdf4; border: 2px solid #bbf7d0;">
+              <h3 style="color:var(--color-green-english); margin-top:0; font-size:16px;">🔬 TÀI LIỆU KHẢO SÁT KÈM THEO & HỌC LIỆU</h3>
+              <div id="studentSurveyText" style="line-height:1.7; font-size:14px; background:white; padding:12px; border-radius:10px; border:1px solid #cbd5e1;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:30px;">
+          <h3 style="text-align:center; color: var(--color-red-everest);">🏆 BẢNG VÀNG DANH DỰ & TỔNG HỢP QUỸ XU LỚP HỌC EVEREST 🏆</h3>
+          <div id="classMembers" class="cute-student-grid"></div>
+        </div>
+      </section>
+
+      <section id="sectionNewsfeed" class="card">
+        <h3>📢 BẢNG TIN TRUYỀN THÔNG ĐIỆN TỬ EVEREST</h3>
+        
+        <div id="adminNewsfeedCreatorBox" class="hidden" style="background: #f8fafc; padding: 15px; border-radius:12px; margin-bottom: 20px; border: 1px solid #cbd5e1;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 id="newsfeedCreatorTitle" style="margin: 0; color: var(--color-green-english);">✏️ Đăng thông báo mới công khai toàn trường:</h4>
+            <button id="btnDeleteNews" class="danger hidden" style="margin:0; padding:4px 10px; font-size:12px;" onclick="adminDeleteNewsfeed()">❌ XÓA TIN NÀY</button>
+          </div>
+          
+          <label style="font-size: 13px; font-weight: bold; display:block; margin-bottom: 2px;">Tiêu đề thông báo:</label>
+          <input type="text" id="adminNewsTitleInput" placeholder="Nhập tiêu đề nổi bật cho thông báo tại đây..." style="background:white; border: 2px solid #000000; border-radius: 8px; margin-bottom:10px;" />
+
+          <label style="font-size: 13px; font-weight: bold; display:block; margin-bottom: 2px;">Nội dung chi tiết:</label>
+          <div class="editor-toolbar">
+            <button class="editor-btn" onclick="execEditorCommand('bold')"><b>B</b></button>
+            <button class="editor-btn" onclick="execEditorCommand('italic')"><i>I</i></button>
+            <button class="editor-btn" onclick="execEditorCommand('underline')"><u>U</u></button>
+            <label class="editor-btn">📷 Tải ảnh từ máy lên <input type="file" accept="image/*" style="display:none;" onchange="uploadImageToEditor(this, 'adminNewsInputRichText')" /></label>
+          </div>
+          <div id="adminNewsInputRichText" class="editor-input-area" style="min-height: 120px;" contenteditable="true">Nhập nội dung bảng tin...</div>
+          <input type="hidden" id="editingNewsIndex" value="-1" />
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button id="btnPostNews" class="secondary" style="margin:0;" onclick="adminPostNewsfeed()">📣 Phát Hành Tin Tức</button>
+            <button id="btnCancelEditNews" class="danger hidden" style="margin:0;" onclick="cancelEditNewsfeed()">Hủy bỏ</button>
+          </div>
+        </div>
+        
+        <div id="newsfeedContainer"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    // --- SUPABASE CLOUD SYNC ---
+    // Dùng Supabase để đồng bộ dữ liệu giữa nhiều thiết bị.
+    const SUPABASE_URL = "https://bxjjnhyyloyxplfelvnb.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_b03gfKsPZIhfvnu9QL4K7A_tSDvDXPb";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const EVEREST_LOCAL_KEY = "everest_v32_storage";
+    const EVEREST_REMOTE_ID = "everest_main";
+    let EVEREST_DATA_CACHE = null;
+
+    let selectedStudentUnitIndex = -1;
+    let selectedStudentLessonIndex = -1;
+    let selectedStudentIdKey = "";
+    let currentStudentActiveTab = "undone";
+
+    const ANIMAL_POOL = ["🦊", "🦁", "🐼", "🐨", "🐰", "🐯", "🐸", "🐵", "🐷", "🐻", "🐙", "🐳", "🦖", "🦄", "🐝"];
+
+    function execEditorCommand(command, value = null) { document.execCommand(command, false, value); }
+    
+    function uploadImageToEditor(inputElement, editorId) {
+      const file = inputElement.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById(editorId).focus();
+        document.execCommand('insertHTML', false, `<img src="${e.target.result}" alt="Uploaded Image" /><br>`);
+        inputElement.value = "";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleFileVideoEmbed(inputElement, hiddenInputId) {
+      const file = inputElement.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById(hiddenInputId).value = e.target.result;
+        document.getElementById(hiddenInputId + "Status").innerText = "✅ Video máy đã sẵn sàng!";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateAdvancedEmbedBlock(editorId, titleId, noteId, urlId, videoHiddenId, statusTextId) {
+      const title = document.getElementById(titleId).value.trim();
+      const note = document.getElementById(noteId).value.trim();
+      const url = document.getElementById(urlId).value.trim();
+      const videoBase64 = document.getElementById(videoHiddenId).value;
+
+      if (!title) { alert("Vui lòng đặt tên/tiêu đề cho học liệu này!"); return; }
+
+      let mediaContent = "";
+      if (videoBase64) {
+        mediaContent = `<div class="embed-container"><video src="${videoBase64}" controls></video></div>`;
+      } else if (url) {
+        let embedUrl = url;
+        if (url.includes("youtube.com/watch?v=")) {
+          embedUrl = url.replace("watch?v=", "embed/");
+        } else if (url.includes("youtu.be/")) {
+          embedUrl = url.replace("youtu.be/", "youtube.com/embed/");
+        }
+        mediaContent = `<div class="embed-container"><iframe src="${embedUrl}" allowfullscreen="true"></iframe></div>`;
+      } else {
+        alert("Vui lòng dán link hoặc chọn tải video từ máy lên!");
+        return;
+      }
+
+      const blockHtml = `
+        <div class="embedded-resource-block">
+          <div class="embedded-resource-title">📌 ${title}</div>
+          ${note ? `<div class="embedded-resource-note">💡 Ghi chú: ${note}</div>` : ''}
+          ${mediaContent}
+        </div><br>
+      `;
+
+      document.getElementById(editorId).focus();
+      document.execCommand("insertHTML", false, blockHtml);
+
+      document.getElementById(titleId).value = "";
+      document.getElementById(noteId).value = "";
+      document.getElementById(urlId).value = "";
+      document.getElementById(videoHiddenId).value = "";
+      document.getElementById(statusTextId).innerText = "Chưa chọn video máy";
+    }
+
+    function logAction(message) {
+      const d = new Date();
+      const timeStr = `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')} ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+      let data = getData();
+      if(!data.logs) data.logs = [];
+      data.logs.unshift({ time: timeStr, text: message });
+      saveData(data);
+    }
+
+    function generateDefaultCurriculum() {
+      let structure = [];
+      let reviewCounter = 1;
+      for (let i = 1; i <= 15; i++) {
+        structure.push({ title: `Unit ${i}`, type: "unit" });
+        if (i % 3 === 0) { structure.push({ title: `Review ${reviewCounter}`, type: "review" }); reviewCounter++; }
+      }
+      return structure;
+    }
+
+    function generateSixDefaultLessons() {
+      let lessons = [];
+      for(let i = 1; i <= 3; i++) {
+        lessons.push({
+          title: `Lesson ${i}`,
+          lessonText: `Tóm tắt lý thuyết bài học số ${i}...`,
+          surveyText: `Nội dung khảo sát kèm học liệu bài số ${i}...`,
+          deadline: "Trước buổi học kế tiếp",
+          maxCoins: 2,
+          studentStatus: {}
+        });
+      }
+      return lessons;
+    }
+
+    const DEFAULT_DATA = {
+      users: [
+        { name: "Hội Đồng Quản Trị", username: "admin", password: "123", role: "admin" },
+        { name: "Ms. Anna", username: "teacher1", password: "123", role: "teacher", assignedClasses: ["fa6a"] },
+        { name: "Lớp 6A Family", username: "fa6a", password: "123", role: "class", curriculumStructure: generateDefaultCurriculum() }
+      ],
+      members: {
+        fa6a: [
+          { id: "st_1", name: "Nguyễn Thùy Dương", totalCoins: 5, secretAnimal: "🦊", isNewStudent: true },
+          { id: "st_2", name: "Trần Thế Bảo", totalCoins: 2, secretAnimal: "🦁", isNewStudent: false }
+        ]
+      },
+      units: {
+        fa6a: [
+          { title: "Unit 1", lessons: generateSixDefaultLessons() }
+        ]
+      },
+      newsfeed: [{ title: "Hệ thống nâng cấp v32.4", content: "Đã tích hợp hoàn hảo mục tiêu đề độc lập trên bảng tin chung và khắc phục hoàn toàn lỗi giao diện ẩn ở luồng học viên." }],
+      logs: [{ time: "29/05/2026 00:00", text: "Hệ thống Everest CMS kiểm tra dữ liệu thành công!" }]
+    };
+
+    function cloneDefaultData() {
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function getData() {
+      if (EVEREST_DATA_CACHE) return EVEREST_DATA_CACHE;
+
+      const saved = localStorage.getItem(EVEREST_LOCAL_KEY);
+      if (saved) {
+        try {
+          EVEREST_DATA_CACHE = JSON.parse(saved);
+          return EVEREST_DATA_CACHE;
+        } catch (error) {
+          console.warn("Local data bị lỗi, hệ thống sẽ dùng dữ liệu mặc định.", error);
+        }
+      }
+
+      EVEREST_DATA_CACHE = cloneDefaultData();
+      localStorage.setItem(EVEREST_LOCAL_KEY, JSON.stringify(EVEREST_DATA_CACHE));
+      return EVEREST_DATA_CACHE;
+    }
+
+    function saveData(data) {
+      EVEREST_DATA_CACHE = data;
+      localStorage.setItem(EVEREST_LOCAL_KEY, JSON.stringify(data));
+      saveDataToSupabase(data);
+    }
+
+    async function loadDataFromSupabase() {
+      try {
+        const { data, error } = await supabase
+          .from("app_data")
+          .select("data")
+          .eq("id", EVEREST_REMOTE_ID)
+          .single();
+
+        if (error) {
+          console.warn("Chưa tải được dữ liệu từ Supabase, tạm dùng dữ liệu trong máy.", error);
+          await saveDataToSupabase(getData());
+          return getData();
+        }
+
+        if (data && data.data && Object.keys(data.data).length > 0) {
+          EVEREST_DATA_CACHE = data.data;
+          localStorage.setItem(EVEREST_LOCAL_KEY, JSON.stringify(EVEREST_DATA_CACHE));
+          return EVEREST_DATA_CACHE;
+        }
+
+        await saveDataToSupabase(getData());
+        return getData();
+      } catch (error) {
+        console.warn("Lỗi kết nối Supabase, tạm dùng dữ liệu trong máy.", error);
+        return getData();
+      }
+    }
+
+    async function saveDataToSupabase(dataToSave) {
+      try {
+        const { error } = await supabase
+          .from("app_data")
+          .upsert({
+            id: EVEREST_REMOTE_ID,
+            data: dataToSave,
+            updated_at: new Date().toISOString()
+          });
+
+        if (error) console.warn("Chưa lưu được lên Supabase.", error);
+      } catch (error) {
+        console.warn("Lỗi lưu Supabase.", error);
+      }
+    }
+
+    async function startApp() {
+      await loadDataFromSupabase();
+      showApp();
+    }
+
+    function toggleSidebar() { document.body.classList.toggle("sidebar-collapsed"); }
+
+    function login() {
+      const u = document.getElementById("loginUsername").value.trim();
+      const p = document.getElementById("loginPassword").value.trim();
+      const user = getData().users.find(x => x.username === u && x.password === p);
+      if(!user) { document.getElementById("loginMessage").innerText = "Thông tin đăng nhập không chính xác!"; return; }
+      localStorage.setItem("everest_current_user", JSON.stringify(user));
+      logAction(`Người dùng [${user.name}] đăng nhập.`);
+      showApp();
+    }
+
+    function logout() { logAction("Đăng xuất."); localStorage.removeItem("everest_current_user"); backToStep1(); }
+
+    function showApp() {
+      const currentUser = JSON.parse(localStorage.getItem("everest_current_user") || "null");
+      if(!currentUser) {
+        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("appSidebar").classList.add("hidden"); document.getElementById("appContent").classList.add("hidden");
+        document.getElementById("mainHeader").classList.add("hidden"); document.getElementById("toggleSidebarBtn").classList.add("hidden");
+        return;
+      }
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appSidebar").classList.remove("hidden"); document.getElementById("appContent").classList.remove("hidden");
+      document.getElementById("mainHeader").classList.remove("hidden"); document.getElementById("toggleSidebarBtn").classList.remove("hidden");
+
+      buildSidebarMenu(currentUser.role);
+      renderNewsfeed();
+      document.getElementById("sectionNewsfeed").classList.remove("hidden");
+
+      if (currentUser.role === "admin" || currentUser.role === "teacher") {
+        document.getElementById("adminNewsfeedCreatorBox").classList.remove("hidden");
+      } else {
+        document.getElementById("adminNewsfeedCreatorBox").classList.add("hidden");
+      }
+
+      if (currentUser.role === "admin") {
+        document.getElementById("sectionSuperAdmin").classList.remove("hidden"); 
+        document.getElementById("sectionTeacher").classList.remove("hidden"); 
+        initSuperAdminViews(); 
+        initTeacherViews(currentUser); 
+        renderAuditLogs();
+      } else if (currentUser.role === "teacher") {
+        document.getElementById("sectionSuperAdmin").classList.add("hidden"); document.getElementById("sectionTeacher").classList.remove("hidden"); document.getElementById("sectionStudent").classList.add("hidden");
+        initTeacherViews(currentUser);
+      } else if (currentUser.role === "class") {
+        document.getElementById("sectionSuperAdmin").classList.add("hidden"); document.getElementById("sectionTeacher").classList.add("hidden"); document.getElementById("sectionStudent").classList.remove("hidden");
+        renderClass(currentUser);
+      }
+    }
+
+    function buildSidebarMenu(role) {
+      const container = document.getElementById("sidebarMenuContainer");
+      if(role === "admin") {
+        container.innerHTML = `
+          <button class="sidebar-menu-btn active" onclick="switchSectionView('sectionSuperAdmin', this)">👑 <span>Quản Trị Hệ Thống</span></button>
+          <button class="sidebar-menu-btn" onclick="switchSectionView('sectionTeacher', this)">🧑‍🏫 <span>Phê Duyệt & Điều Bài</span></button>
+          <button class="sidebar-menu-btn" onclick="switchSectionView('sectionNewsfeed', this)">📰 <span>Bảng Tin Chung</span></button>
+        `;
+      } else if (role === "teacher") {
+        container.innerHTML = `
+          <button class="sidebar-menu-btn active" onclick="switchSectionView('sectionTeacher', this)">🧑‍🏫 <span>Nghiệp Vụ Dạy Học</span></button>
+          <button class="sidebar-menu-btn" onclick="switchSectionView('sectionNewsfeed', this)">📰 <span>Bảng Tin Chung</span></button>
+        `;
+      } else {
+        container.innerHTML = `
+          <button class="sidebar-menu-btn active" onclick="switchSectionView('sectionStudent', this)">🎒 <span>Không Gian Học Tập</span></button>
+          <button class="sidebar-menu-btn" onclick="switchSectionView('sectionNewsfeed', this)">📰 <span>Bảng Tin Chung</span></button>
+        `;
+      }
+    }
+
+    function switchSectionView(sectionId, btnElement) {
+      document.querySelectorAll(".sidebar-menu-btn").forEach(b => b.classList.remove("active"));
+      btnElement.classList.add("active");
+      document.getElementById("sectionNewsfeed").classList.add("hidden"); document.getElementById("sectionSuperAdmin").classList.add("hidden");
+      document.getElementById("sectionTeacher").classList.add("hidden"); document.getElementById("sectionStudent").classList.add("hidden");
+      document.getElementById(sectionId).classList.remove("hidden");
+    }
+
+    function renderAuditLogs() {
+      document.getElementById("auditLogContainer").innerHTML = (getData().logs || []).map(l => `
+        <div class="log-item">[<span class="log-time">${l.time}</span>] ➔ ${l.text}</div>
+      `).join("");
+    }
+
+    function renderNewsfeed() {
+      const currentUser = JSON.parse(localStorage.getItem("everest_current_user") || "null");
+      const isStaff = currentUser && (currentUser.role === "admin" || currentUser.role === "teacher");
+
+      document.getElementById("newsfeedContainer").innerHTML = getData().newsfeed.map((post, idx) => `
+        <div class="card" style="border-left:5px solid var(--color-green-english);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap;">
+            <h4 style="margin:0; color:var(--color-green-english); font-size:16px;">📢 ${post.title || 'Thông báo từ trung tâm'}</h4>
+            ${isStaff ? `<button class="warning" style="margin:0; padding:4px 8px; font-size:11px;" onclick="editNewsfeed(${idx})">✏️ Sửa / Xóa</button>` : ''}
+          </div>
+          <div class="news-content" style="font-size:14px; margin-top:8px; line-height:1.5;">${post.content}</div>
+        </div>
+      `).join("");
+    }
+
+    function adminPostNewsfeed() {
+      const title = document.getElementById("adminNewsTitleInput").value.trim();
+      const txt = document.getElementById("adminNewsInputRichText").innerHTML.trim();
+      const editIdx = parseInt(document.getElementById("editingNewsIndex").value);
+      
+      if(!title) return alert("Vui lòng điền tiêu đề thông báo!");
+      if(txt === "" || txt === "Nhập nội dung bảng tin...") return alert("Vui lòng điền nội dung chi tiết!");
+      
+      let data = getData();
+      if (editIdx >= 0) {
+        data.newsfeed[editIdx].title = title;
+        data.newsfeed[editIdx].content = txt;
+        logAction(`Chỉnh sửa thông báo: ${title}`);
+      } else {
+        data.newsfeed.unshift({ title: title, content: txt });
+        logAction(`Phát hành thông báo mới: ${title}`);
+      }
+      
+      saveData(data);
+      cancelEditNewsfeed();
+      renderNewsfeed();
+    }
+
+    function editNewsfeed(idx) {
+      const data = getData();
+      const post = data.newsfeed[idx];
+      document.getElementById("newsfeedCreatorTitle").innerText = "✏️ ĐANG CHỈNH SỬA BÀI VIẾT BẢNG TIN:";
+      document.getElementById("adminNewsTitleInput").value = post.title || "";
+      document.getElementById("adminNewsInputRichText").innerHTML = post.content;
+      document.getElementById("editingNewsIndex").value = idx;
+      document.getElementById("btnPostNews").innerText = "💾 Lưu Thay Đổi";
+      document.getElementById("btnCancelEditNews").classList.remove("hidden");
+      document.getElementById("btnDeleteNews").classList.remove("hidden");
+      document.getElementById("adminNewsfeedCreatorBox").scrollIntoView();
+    }
+
+    function adminDeleteNewsfeed() {
+      const idx = parseInt(document.getElementById("editingNewsIndex").value);
+      if(idx < 0) return;
+      if(!confirm("Bạn có chắc chắn muốn XÓA hẳn bài viết thông báo này không?")) return;
+      
+      let data = getData();
+      data.newsfeed.splice(idx, 1);
+      saveData(data);
+      logAction(`Xóa bài đăng bảng tin ở vị trí ${idx}`);
+      
+      cancelEditNewsfeed();
+      renderNewsfeed();
+    }
+
+    function cancelEditNewsfeed() {
+      document.getElementById("newsfeedCreatorTitle").innerText = "✏️ Đăng thông báo mới công khai toàn trường:";
+      document.getElementById("adminNewsTitleInput").value = "";
+      document.getElementById("adminNewsInputRichText").innerHTML = "";
+      document.getElementById("editingNewsIndex").value = "-1";
+      document.getElementById("btnPostNews").innerText = "📣 Phát Hành Tin Tức";
+      document.getElementById("btnCancelEditNews").classList.add("hidden");
+      document.getElementById("btnDeleteNews").classList.add("hidden");
+    }
+
+    // --- SUPER ADMIN ---
+    function initSuperAdminViews() {
+      const data = getData(); const classes = data.users.filter(x => x.role === "class");
+      const opts = classes.map(c => `<option value="${c.username}">${c.name}</option>`).join("");
+      document.getElementById("curriculumClassSelect").innerHTML = opts; document.getElementById("superAdminClassStudentSelect").innerHTML = opts;
+      
+      document.getElementById("saClassListAdmin").innerHTML = classes.map(c => `
+        <div style="background:#f8fafc; padding:10px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; border:1px solid #cbd5e1;">
+          <input type="text" value="${c.name}" onchange="saUpdateClassName('${c.username}', this.value)" style="margin:0; padding:4px; width:60%;" />
+          <button class="danger" style="margin:0; width:auto; padding:4px 10px; font-size:11px;" onclick="saDeleteClass('${c.username}')">Xóa Lớp</button>
+        </div>
+      `).join("");
+      renderCurriculumEditor(); renderSuperAdminStudentList();
+    }
+
+    function saCreateClass() {
+      const name = document.getElementById("saNewClassName").value.trim();
+      const user = document.getElementById("saNewClassUser").value.trim();
+      const pass = document.getElementById("saNewClassPass").value.trim();
+      if(!name || !user || !pass) return alert("Vui lòng nhập đủ thông tin!");
+      let data = getData();
+      if(data.users.some(x => x.username === user)) return alert("Tài khoản đã tồn tại!");
+      data.users.push({ name, username: user, password: pass, role: "class", curriculumStructure: generateDefaultCurriculum() });
+      data.members[user] = []; data.units[user] = [];
+      saveData(data); logAction(`Khởi tạo lớp: ${name}`);
+      initSuperAdminViews(); initTeacherViews(JSON.parse(localStorage.getItem("everest_current_user")));
+    }
+
+    function saUpdateClassName(username, newName) {
+      let data = getData(); let cls = data.users.find(x => x.username === username); if(!cls) return;
+      cls.name = newName; saveData(data); initSuperAdminViews();
+    }
+
+    function saDeleteClass(username) {
+      if(!confirm("Xóa lớp học này?")) return;
+      let data = getData(); data.users = data.users.filter(x => x.username !== username);
+      delete data.members[username]; delete data.units[username]; saveData(data);
+      initSuperAdminViews(); initTeacherViews(JSON.parse(localStorage.getItem("everest_current_user")));
+    }
+
+    function renderCurriculumEditor() {
+      const clsUser = document.getElementById("curriculumClassSelect").value; if(!clsUser) return;
+      const cls = getData().users.find(x => x.username === clsUser);
+      document.getElementById("curriculumCurrentList").innerHTML = (cls.curriculumStructure || []).map((u, i) => `
+        <div style="background:white; border:1px solid var(--color-green-english); padding:8px 12px; border-radius:10px; display:flex; align-items:center; gap:8px;">
+          <input type="text" value="${u.title}" onchange="updateUnitTitleDirectly('${clsUser}', ${i}, this.value)" style="margin:0; font-weight:bold; padding: 4px 8px; width: auto; flex:1;" />
+          <button class="danger" style="margin:0; padding:6px 12px; font-size:12px; width:auto;" onclick="removeUnitStructure('${clsUser}', ${i})">Xóa</button>
+        </div>
+      `).join("");
+    }
+
+    function updateUnitTitleDirectly(clsUser, idx, newTitle) {
+      if(!newTitle.trim()) return alert("Tên học phần không được để trống!");
+      let data = getData();
+      const oldTitle = data.users.find(x => x.username === clsUser).curriculumStructure[idx].title;
+      data.users.find(x => x.username === clsUser).curriculumStructure[idx].title = newTitle.trim();
+      
+      let classUnits = data.units[clsUser] || [];
+      let targetUnitData = classUnits.find(x => x.title === oldTitle);
+      if(targetUnitData) targetUnitData.title = newTitle.trim();
+
+      saveData(data);
+      logAction(`Đổi tên học phần từ [${oldTitle}] sang [${newTitle}]`);
+      renderCurriculumEditor();
+      onTeacherClassChange();
+    }
+
+    function addNewUnitStructure() {
+      const clsUser = document.getElementById("curriculumClassSelect").value; const title = document.getElementById("editorNewUnitTitle").value.trim(); const type = document.getElementById("editorNewUnitType").value;
+      if(!title) return; let data = getData(); data.users.find(x => x.username === clsUser).curriculumStructure.push({ title, type });
+      saveData(data); document.getElementById("editorNewUnitTitle").value = ""; renderCurriculumEditor();
+    }
+
+    function removeUnitStructure(clsUser, idx) {
+      let data = getData(); data.users.find(x => x.username === clsUser).curriculumStructure.splice(idx, 1); saveData(data);
+      renderCurriculumEditor();
+    }
+
+    function renderSuperAdminStudentList() {
+      const clsUser = document.getElementById("superAdminClassStudentSelect").value; if(!clsUser) return;
+      let html = `<table><thead><tr><th>Họ Và Tên</th><th>Mật Khẩu Thú</th><th>Học Sinh Mới</th><th>Hành Động</th></tr></thead><tbody>`;
+      (getData().members[clsUser] || []).forEach((st, idx) => {
+        html += `<tr>
+          <td><b>🧑‍🎓 ${st.name}</b></td>
+          <td><select onchange="updateStudentAnimal('${clsUser}', '${st.id}', this.value)" style="margin:0; width:auto;">${ANIMAL_POOL.map(a => `<option value="${a}" ${st.secretAnimal===a?'selected':''}>${a}</option>`).join("")}</select></td>
+          <td><input type="checkbox" ${st.isNewStudent ? 'checked':''} onchange="toggleNewStudentTag('${clsUser}', '${st.id}', this.checked)" style="width:auto;" /> Kích hoạt</td>
+          <td><button class="danger" style="margin:0; width:auto; padding:4px 10px;" onclick="saDeleteStudent('${clsUser}', ${idx})">Xóa con</button></td>
+        </tr>`;
+      });
+      document.getElementById("superAdminStudentTableContainer").innerHTML = html + `</tbody></table>`;
+    }
+
+    function saAddStudent() {
+      const clsUser = document.getElementById("superAdminClassStudentSelect").value; const name = document.getElementById("saStudentNameInput").value.trim(); if(!name) return;
+      let data = getData(); if(!data.members[clsUser]) data.members[clsUser] = [];
+      data.members[clsUser].push({ id: "st_" + Date.now(), name, totalCoins: 0, secretAnimal: ANIMAL_POOL[0], isNewStudent: true });
+      saveData(data); document.getElementById("saStudentNameInput").value = ""; renderSuperAdminStudentList();
+    }
+
+    function saDeleteStudent(clsUser, idx) {
+      let data = getData(); data.members[clsUser].splice(idx, 1); saveData(data);
+      renderSuperAdminStudentList();
+    }
+
+    function updateStudentAnimal(cls, sid, val) {
+      let data = getData(); data.members[cls].find(x => x.id === sid).secretAnimal = val; saveData(data);
+    }
+
+    function toggleNewStudentTag(cls, sid, checked) {
+      let data = getData(); data.members[cls].find(x => x.id === sid).isNewStudent = checked; saveData(data);
+    }
+
+    // --- TEACHER ---
+    function initTeacherViews(currentUserObj) {
+      const classes = getData().users.filter(x => x.role === "class");
+      let activeClasses = (currentUserObj.role === "admin") ? classes : classes.filter(c => (currentUserObj.assignedClasses || []).includes(c.username));
+      if(activeClasses.length === 0) return;
+      
+      const opts = activeClasses.map(c => `<option value="${c.username}">${c.name}</option>`).join("");
+      document.getElementById("teacherClassSelect").innerHTML = opts;
+      document.getElementById("analyticsClassSelect").innerHTML = opts;
+      
+      onTeacherClassChange(); 
+      renderAnalyticsAndTables();
+    }
+
+    function onTeacherClassChange() {
+      const clsUser = document.getElementById("teacherClassSelect").value; if(!clsUser) return;
+      const cls = getData().users.find(x => x.username === clsUser); if(!cls) return;
+      document.getElementById("teacherUnitSelect").innerHTML = (cls.curriculumStructure || []).map(u => `<option value="${u.title}">${u.title}</option>`).join("");
+      onTeacherUnitChange();
+    }
+
+    function onTeacherUnitChange() {
+      const clsUser = document.getElementById("teacherClassSelect").value;
+      const unitTitle = document.getElementById("teacherUnitSelect").value;
+      let data = getData();
+      
+      if(!data.units[clsUser]) data.units[clsUser] = [];
+      let unitData = data.units[clsUser].find(x => x.title === unitTitle);
+      
+      if(!unitData || !unitData.lessons || unitData.lessons.length === 0) {
+        unitData = { title: unitTitle, lessons: generateSixDefaultLessons() };
+        data.units[clsUser] = data.units[clsUser].filter(x => x.title !== unitTitle);
+        data.units[clsUser].push(unitData);
+        saveData(data);
+      }
+      
+      renderTeacherLessonsGrid(unitData.lessons);
+      teacherResetForm();
+    }
+
+    function renderTeacherLessonsGrid(lessons) {
+      const grid = document.getElementById("teacherCurrentLessonsGrid");
+      if(!lessons || lessons.length === 0) {
+        grid.innerHTML = `<p style="color:gray; font-size:13px; padding:10px;">Học phần này chưa có bài học nào được tạo.</p>`;
+        return;
+      }
+
+      grid.innerHTML = lessons.map((l, idx) => `
+        <div class="teacher-lesson-card">
+          <strong style="color:var(--color-green-english); display:block; font-size:14px; margin-bottom:4px;">📖 ${l.title}</strong>
+          <span style="font-size:11px; color:#4b5563; display:block;">⏰ Hạn: ${l.deadline || 'Chưa đặt'}</span>
+          <span style="font-size:11px; color:#d97706; display:block; margin-bottom:8px;">💰 Thưởng: ${l.maxCoins || 2} xu</span>
+          <div style="display:flex; gap:6px;">
+            <button class="warning" style="margin:0; padding:4px 8px; font-size:11px; width:auto;" onclick="teacherPrepareEditLesson(${idx})">✏️ Sửa bài</button>
+            <button class="danger" style="margin:0; padding:4px 8px; font-size:11px; width:auto;" onclick="teacherDeleteLessonDirect(${idx})">❌ Xóa</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function teacherPrepareEditLesson(idx) {
+      const clsUser = document.getElementById("teacherClassSelect").value;
+      const unitTitle = document.getElementById("teacherUnitSelect").value;
+      const data = getData();
+      const lesson = data.units[clsUser].find(x => x.title === unitTitle).lessons[idx];
+
+      document.getElementById("editorFormMainTitle").innerText = `✏️ ĐANG CHỈNH SỬA BÀI TẬP: [${lesson.title}]`;
+      document.getElementById("teacherLessonTitleEdit").value = lesson.title;
+      document.getElementById("teacherLessonDeadline").value = lesson.deadline || "";
+      document.getElementById("teacherLessonMaxCoins").value = lesson.maxCoins || 2;
+      document.getElementById("teacherLessonRichText").innerHTML = lesson.lessonText || "";
+      document.getElementById("teacherSurveyRichText").innerHTML = lesson.surveyText || "";
+      
+      document.getElementById("teacherIsEditMode").value = "true";
+      document.getElementById("teacherEditTargetIndex").value = idx;
+      
+      document.getElementById("btnTeacherSubmitLesson").innerText = "💾 Lưu Lại Thay Đổi";
+      document.getElementById("btnTeacherCancelEdit").classList.remove("hidden");
+      
+      document.getElementById("teacherEditorCard").scrollIntoView();
+    }
+
+    function teacherDeleteLessonDirect(idx) {
+      const clsUser = document.getElementById("teacherClassSelect").value;
+      const unitTitle = document.getElementById("teacherUnitSelect").value;
+      let data = getData();
+      const unitData = data.units[clsUser].find(x => x.title === unitTitle);
+      const lessonTitle = unitData.lessons[idx].title;
+
+      if(!confirm(`Thầy cô chắc chắn muốn XÓA HOÀN TOÀN bài tập [${lessonTitle}]? Hành động này không thể hoàn tác.`)) return;
+
+      unitData.lessons.splice(idx, 1);
+      saveData(data);
+      logAction(`Xóa bài tập [${lessonTitle}] thuộc Học phần [${unitTitle}] của lớp [${clsUser}]`);
+      
+      renderTeacherLessonsGrid(unitData.lessons);
+      renderAnalyticsAndTables();
+      teacherResetForm();
+    }
+
+    function teacherResetForm() {
+      document.getElementById("editorFormMainTitle").innerText = "📝 BIÊN SOẠN BÀI GIẢNG & THIẾT KẾ HỌC LIỆU ĐA PHƯƠNG TIỆN";
+      document.getElementById("teacherLessonTitleEdit").value = "";
+      document.getElementById("teacherLessonDeadline").value = "";
+      document.getElementById("teacherLessonMaxCoins").value = "2";
+      document.getElementById("teacherLessonRichText").innerHTML = "Nhập tóm tắt lý thuyết bằng văn bản tại đây...";
+      document.getElementById("teacherSurveyRichText").innerHTML = "Soạn thảo đề khảo sát...";
+      
+      document.getElementById("teacherIsEditMode").value = "false";
+      document.getElementById("teacherEditTargetIndex").value = "-1";
+      
+      document.getElementById("btnTeacherSubmitLesson").innerText = "🚀 Lưu & Phát Hành Bài Mới";
+      document.getElementById("btnTeacherCancelEdit").classList.add("hidden");
+    }
+
+    function teacherAssignLesson() {
+      const clsUser = document.getElementById("teacherClassSelect").value;
+      const unitTitle = document.getElementById("teacherUnitSelect").value;
+      
+      const title = document.getElementById("teacherLessonTitleEdit").value.trim();
+      const dl = document.getElementById("teacherLessonDeadline").value.trim(); 
+      const mc = Number(document.getElementById("teacherLessonMaxCoins").value || 2);
+      const txt = document.getElementById("teacherLessonRichText").innerHTML.trim();
+      const surveyTxt = document.getElementById("teacherSurveyRichText").innerHTML.trim();
+
+      if(!title) return alert("Vui lòng điền tên bài tập!");
+
+      let data = getData();
+      let unitData = data.units[clsUser].find(x => x.title === unitTitle);
+      
+      const isEditMode = document.getElementById("teacherIsEditMode").value === "true";
+      const editIdx = parseInt(document.getElementById("teacherEditTargetIndex").value);
+
+      if (isEditMode && editIdx >= 0) {
+        let lesson = unitData.lessons[editIdx];
+        const oldTitle = lesson.title;
+        lesson.title = title;
+        lesson.deadline = dl;
+        lesson.maxCoins = mc;
+        lesson.lessonText = txt;
+        lesson.surveyText = surveyTxt;
+        logAction(`Cập nhật bài tập [${title}] (Tên cũ: ${oldTitle}) cho lớp [${clsUser}]`);
+      } else {
+        if (unitData.lessons.some(l => l.title.toLowerCase() === title.toLowerCase())) {
+          return alert("Tên bài học này đã tồn tại trong học phần này!");
+        }
+        let newLesson = { title, lessonText: txt, surveyText: surveyTxt, deadline: dl, maxCoins: mc, studentStatus: {} };
+        
+        (data.members[clsUser] || []).forEach(st => {
+          newLesson.studentStatus[st.id] = { status: "undone", coinsEarned: 0, comment: "", submitTime: "", isNew: true, upcoming: true };
+        });
+        unitData.lessons.push(newLesson);
+        logAction(`Phát hành bài tập mới [${title}] cho lớp [${clsUser}]`);
+      }
+
+      saveData(data);
+      alert("Hệ thống đã lưu thông tin bài giảng thành công!");
+      teacherResetForm();
+      renderTeacherLessonsGrid(unitData.lessons);
+      renderAnalyticsAndTables();
+    }
+
+    function renderAnalyticsAndTables() {
+      const clsUser = document.getElementById("analyticsClassSelect").value; if(!clsUser) return;
+      const data = getData(); const units = data.units[clsUser] || []; const students = data.members[clsUser] || [];
+      let html = "";
+      units.forEach((u, uIdx) => {
+        u.lessons.forEach((l, lIdx) => {
+          let rows = "";
+          students.forEach(st => {
+            const state = l.studentStatus?.[st.id] || { status: "undone", coinsEarned: 0, comment: "" }; const safeId = `${clsUser}_${uIdx}_${lIdx}_${st.id}`;
+            rows += `<tr>
+              <td><b>${st.name}</b> <br><small>Nộp: ${state.submitTime || 'Chưa nộp'}</small></td>
+              <td><span style="color:${state.status==='done'?'#16a34a':state.status==='pending'?'#f59e0b':'#ef4444'}">${state.status==='done'?'✅ Đạt':'🟡 Chờ duyệt'}</span></td>
+              <td><input type="number" id="coin_${safeId}" value="${state.coinsEarned}" step="0.1" style="width:65px; margin:0;" /></td>
+              <td><input type="text" id="comm_${safeId}" value="${state.comment || ''}" style="margin:0;" /></td>
+              <td>
+                <select id="status_${safeId}" style="margin:0; width:auto;"><option value="undone">Chưa đạt</option><option value="done" ${state.status==='done'?'selected':''}>Đạt ✅</option></select>
+                <button class="secondary" style="margin:5px 0 0 0; padding:4px 8px; font-size:11px;" onclick="teacherSaveReview('${clsUser}',${uIdx},${lIdx},'${st.id}')">Lưu</button>
+              </td>
+            </tr>`;
+          });
+          html += `<div style="margin-top:15px; padding:10px; border:1px solid #cbd5e1; border-radius:12px;"><strong>${u.title} ➔ ${l.title}</strong><table><thead><tr><th>Học sinh</th><th>Trạng thái</th><th>Xu</th><th>Nhận xét</th><th>Hành động</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        });
+      });
+      document.getElementById("deployedLessonsManagerBox").innerHTML = html || "<p>Chưa có bài học nào được cấu hình dữ liệu.</p>";
+    }
+
+    function teacherSaveReview(cls, uIdx, lIdx, sid) {
+      let data = getData(); const lesson = data.units[cls][uIdx].lessons[lIdx]; const safeId = `${cls}_${uIdx}_${lIdx}_${sid}`;
+      const coinVal = Number(document.getElementById(`coin_${safeId}`).value); const commVal = document.getElementById(`comm_${safeId}`).value.trim(); const statVal = document.getElementById(`status_${safeId}`).value;
+      const oldCoins = Number(lesson.studentStatus[sid]?.coinsEarned || 0);
+      
+      lesson.studentStatus[sid].status = statVal; lesson.studentStatus[sid].coinsEarned = coinVal; lesson.studentStatus[sid].comment = commVal;
+      if (statVal === "done") { lesson.studentStatus[sid].isNew = false; lesson.studentStatus[sid].upcoming = false; }
+      
+      let st = data.members[cls].find(x => x.id === sid); if(st) st.totalCoins = Number((st.totalCoins - oldCoins + coinVal).toFixed(2));
+      saveData(data); alert("Cập nhật điểm thành công!");
+      renderAnalyticsAndTables();
+    }
+
+    // --- STUDENT SPACE ---
+    function renderClass(currentUser) {
+      const data = getData(); const struct = currentUser.curriculumStructure || []; const members = data.members[currentUser.username] || [];
+      document.getElementById("classMembers").innerHTML = members.map(m => `<div class="cute-student-card" style="cursor:default;"><span class="cute-avatar">⭐</span><span class="cute-name">${m.name}</span><span class="cute-sub" style="color:#d97706; font-size:14px; font-weight:bold;">💰 ${m.totalCoins || 0} Xu</span></div>`).join("");
+      if(selectedStudentUnitIndex === -1) {
+        document.getElementById("studentStep1Box").classList.remove("hidden"); document.getElementById("studentStep2Box").classList.add("hidden"); document.getElementById("studentMainContentPanel").classList.add("hidden");
+        document.getElementById("studentUnitButtons").innerHTML = struct.map((u, i) => `<button class="unit-btn" onclick="studentSelectUnit(${i})">${u.title}</button>`).join("");
+      }
+    }
+
+    /* ĐÃ SỬA LỖI Ở ĐÂY: Dùng classList.remove("hidden") thay vì .remove("hidden") */
+    function studentSelectUnit(idx) {
+      selectedStudentUnitIndex = idx; 
+      document.getElementById("studentStep1Box").classList.add("hidden"); 
+      document.getElementById("studentStep2Box").classList.remove("hidden");
+      const currentUser = JSON.parse(localStorage.getItem("everest_current_user"));
+      document.getElementById("selectedUnitLabelDisplay").innerText = `📂 Học phần đang chọn: ${currentUser.curriculumStructure[idx].title}`;
+      renderStudentGridList(getData().members[currentUser.username] || []);
+    }
+
+    function renderStudentGridList(list) {
+      document.getElementById("cuteStudentNameGrid").innerHTML = list.map(s => `<div class="cute-student-card student-card-item" data-name="${s.name.toLowerCase()}" id="card-st-${s.id}" onclick="clickStudentCard('${s.id}')"><span class="cute-avatar">👶</span><span class="cute-name">${s.name}</span><span class="cute-sub">Bấm chọn con 👆</span></div>`).join("");
+      document.getElementById("studentLessonsAreaWrapper").classList.add("hidden"); document.getElementById("animalVerifyWrapper").classList.add("hidden"); document.getElementById("studentPersonalNotiCenter").classList.add("hidden");
+    }
+
+    function filterStudentCards() {
+      const kw = document.getElementById("studentSearchInput").value.toLowerCase().trim();
+      document.querySelectorAll(".student-card-item").forEach(card => card.classList.toggle("hidden", !card.getAttribute("data-name").includes(kw)));
+    }
+
+    function clickStudentCard(sid) {
+      document.querySelectorAll(".cute-student-card").forEach(c => c.classList.remove("selected")); document.getElementById(`card-st-${sid}`).classList.add("selected");
+      const data = getData(); const currentUser = JSON.parse(localStorage.getItem("everest_current_user"));
+      const st = data.members[currentUser.username].find(x => x.id === sid);
+      
+      let opts = [st.secretAnimal];
+      while(opts.length < 3) { let r = ANIMAL_POOL[Math.floor(Math.random() * ANIMAL_POOL.length)]; if(!opts.includes(r)) opts.push(r); }
+      opts.sort(() => Math.random() - 0.5);
+      
+      const wrapper = document.getElementById("animalVerifyWrapper"); wrapper.classList.remove("hidden");
+      document.getElementById("animalVerifyGrid").innerHTML = opts.map(ani => `<button style="font-size:32px; padding:10px 20px;" onclick="checkAnimal('${sid}', '${ani}', '${st.secretAnimal}')">${ani}</button>`).join("");
+    }
+
+    function checkAnimal(sid, select, correct) { if(select === correct) unlockStudentZone(sid); else alert("Chưa chính xác rồi con ơi!"); }
+
+    function switchStudentTab(tabName) {
+      currentStudentActiveTab = tabName;
+      document.querySelectorAll(".status-tab-btn").forEach(btn => btn.classList.remove("active"));
+      document.getElementById("tabBtn" + tabName.charAt(0).toUpperCase() + tabName.slice(1)).classList.add("active");
+      renderFilteredLessonsList();
+    }
+
+    function unlockStudentZone(sid) {
+      selectedStudentIdKey = sid; document.getElementById("animalVerifyWrapper").classList.add("hidden");
+      const currentUser = JSON.parse(localStorage.getItem("everest_current_user")); document.getElementById("studentPersonalNotiCenter").classList.remove("hidden");
+      const data = getData(); const units = data.units[currentUser.username] || []; const currentStudent = data.members[currentUser.username].find(x=>x.id===sid);
+      
+      let incompleteCount = 0;
+      units.forEach(u => u.lessons.forEach(l => { if(l.studentStatus?.[sid]?.status !== 'done') incompleteCount++; }));
+
+      document.getElementById("notiCenterBoxContainer").innerHTML = `
+        <div style="background:white; padding:10px 20px; border-radius:12px; border-left:4px solid #ef4444; font-weight:bold;">🎯 Bài chưa đạt: ${incompleteCount} bài</div>
+        <div style="background:white; padding:10px 20px; border-radius:12px; border-left:4px solid #16a34a; font-weight:bold;">🎁 Ví xu: ${currentStudent.totalCoins || 0} xu</div>
+      `;
+      document.getElementById("studentLessonsAreaWrapper").classList.remove("hidden");
+      switchStudentTab("undone");
+    }
+
+    function renderFilteredLessonsList() {
+      const currentUser = JSON.parse(localStorage.getItem("everest_current_user"));
+      const data = getData();
+      const currentUnitTitle = currentUser.curriculumStructure[selectedStudentUnitIndex].title;
+      const unitData = (data.units[currentUser.username] || []).find(x => x.title === currentUnitTitle);
+      const lessons = unitData ? unitData.lessons : [];
+      const listContainer = document.getElementById("studentLessonsListWithLock");
+      const currentStudent = data.members[currentUser.username].find(x=>x.id===selectedStudentIdKey);
+
+      if(lessons.length === 0) { listContainer.innerHTML = "<p>Học phần này chưa có bài học.</p>"; return; }
+
+      let htmlList = "";
+      lessons.forEach((l, lIdx) => {
+        const stateObj = l.studentStatus?.[selectedStudentIdKey] || { status: "undone", isNew: true, upcoming: true };
+        
+        if (currentStudentActiveTab === "undone" && stateObj.status === "done") return;
+        if (currentStudentActiveTab === "done" && stateObj.status !== "done") return;
+        if (currentStudentActiveTab === "new" && !stateObj.isNew) return;
+        if (currentStudentActiveTab === "open" && stateObj.status === "undone" && lIdx > 0) {
+          const prevScore = lessons[lIdx - 1].studentStatus?.[selectedStudentIdKey]?.coinsEarned || 0;
+          if (prevScore < 0.5) return; // Bài bị khóa không hiện ở tab này
+        }
+
+        let isLocked = false; let lockReason = "";
+        if (!currentStudent.isNewStudent && lIdx > 0) {
+          const prevScore = lessons[lIdx - 1].studentStatus?.[selectedStudentIdKey]?.coinsEarned || 0;
+          if (prevScore < 0.5) { isLocked = true; lockReason = `(🔒 Bài trước chưa đạt chuấn xu thưởng)`; }
+        }
+
+        htmlList += `
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; opacity: ${isLocked ? 0.6 : 1};">
+            <div>
+              <strong style="color:var(--color-green-english); font-size:14px;">📖 ${l.title}</strong> 
+              <br><small style="color:#ef4444; font-weight:bold;">Hạn nộp: ${l.deadline}</small>
+              ${isLocked ? `<br><small style="color:#ef4444; font-weight:bold;">${lockReason}</small>` : ''}
+            </div>
+            ${isLocked ? `
+              <button class="unit-btn" style="background:#94a3b8; color:white;" disabled>Đang Khóa 🔒</button>
+            ` : `
+              <button class="unit-btn" style="background:var(--color-green-english); color:white;" onclick="launchStudentLesson('${selectedStudentIdKey}', ${lIdx})">Vào Học 🚀</button>
+            `}
+          </div>
+        `;
+      });
+      listContainer.innerHTML = htmlList || `<p>Không tìm thấy bài học tương ứng.</p>`;
+    }
+
+    function launchStudentLesson(sid, lIdx) {
+      selectedStudentLessonIndex = lIdx;
+      document.getElementById("studentStep2Box").classList.add("hidden");
+      document.getElementById("studentMainContentPanel").classList.remove("hidden");
+      
+      const data = getData(); const currentUser = JSON.parse(localStorage.getItem("everest_current_user"));
+      const currentUnitTitle = currentUser.curriculumStructure[selectedStudentUnitIndex].title;
+      const lesson = data.units[currentUser.username].find(x => x.title === currentUnitTitle).lessons[lIdx];
+      const st = data.members[currentUser.username].find(x => x.id === sid);
+      const statusObj = lesson.studentStatus?.[sid] || { status: "undone", coinsEarned: 0, comment: "" };
+
+      document.getElementById("panelStudentName").innerText = st.name; document.getElementById("panelStudentCoins").innerText = st.totalCoins || 0;
+      document.getElementById("panelDeadlineBox").innerText = `⏰ Hạn: ${lesson.deadline} | Xu tối đa: +${lesson.maxCoins}`;
+      document.getElementById("panelStudentComment").innerText = statusObj.comment || "Thầy cô chưa dặn dò gì.";
+
+      const sb = document.getElementById("panelStatusBadge");
+      if(statusObj.status === "done") {
+        sb.innerHTML = `<span style="background:#dcfce7; color:#166534; padding:4px 8px; font-weight:bold;">✅ ĐÃ ĐẠT (+${statusObj.coinsEarned} xu)</span>`;
+        document.getElementById("btnMarkComplete").classList.add("hidden"); document.getElementById("btnMarkIncomplete").classList.remove("hidden");
+      } else if (statusObj.status === "pending") {
+        sb.innerHTML = `<span style="background:#fef3c7; color:#d97706; padding:4px 8px; font-weight:bold;">🟡 CHỜ PHÊ DUYỆT</span>`;
+        document.getElementById("btnMarkComplete").classList.add("hidden"); document.getElementById("btnMarkIncomplete").classList.remove("hidden");
+      } else {
+        sb.innerHTML = `<span style="background:#fee2e2; color:#dc2626; padding:4px 8px; font-weight:bold;">🔴 CHƯA HOÀN THÀNH</span>`;
+        document.getElementById("btnMarkComplete").classList.remove("hidden"); document.getElementById("btnMarkIncomplete").classList.add("hidden");
+      }
+
+      document.getElementById("studentLessonText").innerHTML = lesson.lessonText || "";
+      document.getElementById("studentSurveyText").innerHTML = lesson.surveyText || "Chưa có khảo sát đính kèm.";
+    }
+
+    function studentToggleStatus(targetState) {
+      let data = getData(); const currentUser = JSON.parse(localStorage.getItem("everest_current_user"));
+      const currentUnitTitle = currentUser.curriculumStructure[selectedStudentUnitIndex].title;
+      const lesson = data.units[currentUser.username].find(x => x.title === currentUnitTitle).lessons[selectedStudentLessonIndex];
+      
+      lesson.studentStatus[selectedStudentIdKey].status = targetState;
+      if(targetState === "pending") {
+        const d = new Date(); lesson.studentStatus[selectedStudentIdKey].submitTime = `${d.getHours()}:${d.getMinutes()} - ${d.getDate()}/${d.getMonth()+1}`;
+        lesson.studentStatus[selectedStudentIdKey].isNew = false;
+        alert("Đã báo cáo bài làm xong tới thầy cô!");
+      } else {
+        lesson.studentStatus[selectedStudentIdKey].submitTime = "";
+      }
+      saveData(data); launchStudentLesson(selectedStudentIdKey, selectedStudentLessonIndex); renderClass(currentUser);
+    }
+
+    function backToStep1() { selectedStudentUnitIndex = -1; showApp(); }
+    function backToStep2() { document.getElementById("studentMainContentPanel").classList.add("hidden"); document.getElementById("studentStep2Box").classList.remove("hidden"); clickStudentCard(selectedStudentIdKey); }
+
+    startApp();
+  </script>
+</body>
+</html>
